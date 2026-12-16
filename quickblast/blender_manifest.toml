@@ -4,10 +4,10 @@ id = "quickblast"
 version = "1.0.0"
 name = "QuickBlast"
 tagline = "Fast non-destructive Blender playblast studio with Burn-in, Watermark, Letterbox & Multi-View"
-maintainer = "QuickBlast Contributors"
+maintainer = "junyuhe385-prog"
 type = "add-on"
 
-website = "https://github.com/quickblast-blender/QuickBlast"
+website = "https://github.com/junyuhe385-prog/QuickBlast"
 tags = ["Render", "Animation", "Sequencer"]
 
 blender_version_min = "4.2.0"

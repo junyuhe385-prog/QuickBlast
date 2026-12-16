@@ -2,11 +2,13 @@
 
 bl_info = {
     "name": "QuickBlast",
-    "author": "QuickBlast Contributors",
+    "author": "junyuhe385-prog",
     "version": (1, 0, 0),
     "blender": (4, 2, 0),
     "location": "View3D > Sidebar (N) > QuickBlast",
     "description": "Fast non-destructive Blender playblast studio with Burn-in, Watermark, Letterbox & Multi-View",
+    "doc_url": "https://github.com/junyuhe385-prog/QuickBlast",
+    "tracker_url": "https://github.com/junyuhe385-prog/QuickBlast/issues",
     "category": "Render",
 }
 
