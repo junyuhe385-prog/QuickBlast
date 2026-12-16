@@ -1,0 +1,17 @@
+schema_version = "1.0.0"
+
+id = "quickblast"
+version = "1.0.0"
+name = "QuickBlast"
+tagline = "Fast non-destructive Blender playblast studio with Burn-in, Watermark, Letterbox & Multi-View"
+maintainer = "QuickBlast Contributors"
+type = "add-on"
+
+website = "https://github.com/quickblast-blender/QuickBlast"
+tags = ["Render", "Animation", "Sequencer"]
+
+blender_version_min = "4.2.0"
+
+license = [
+  "SPDX:GPL-3.0-or-later",
+]
