@@ -211,6 +211,20 @@ def _resolve_camera(scene, qb):
     return scene.camera
 
 
+def _camera_at_frame(scene, frame, fallback_cam):
+    markers = [m for m in getattr(scene, "timeline_markers", ()) if getattr(m, "camera", None) is not None]
+    if not markers:
+        return fallback_cam
+    markers.sort(key=lambda m: m.frame)
+    active = fallback_cam
+    for m in markers:
+        if m.frame <= frame:
+            active = m.camera
+        else:
+            break
+    return active
+
+
 def _resolve_multiview_cameras(scene, qb, primary_cam):
     slots = [qb.cam_slot_1, qb.cam_slot_2, qb.cam_slot_3, qb.cam_slot_4]
     count = {"SINGLE": 1, "TWO_H": 2, "TWO_V": 2, "QUAD": 4}.get(qb.layout_mode, 1)
@@ -494,7 +508,7 @@ def _build_burnin_strips(strips, qb, width, height, length, font_datablock, base
             qb.burnin_color, lx, ly, ax, ay,
             use_box=qb.burnin_use_box, box_alpha=qb.burnin_box_alpha,
         )
-        if "{frame}" in raw or "{timecode}" in raw:
+        if any(tok in raw for tok in ("{frame}", "{timecode}", "{camera}", "{focal_length}")):
             dynamic_entries.append((st.name, raw))
     return dynamic_entries
 
@@ -682,6 +696,8 @@ def execute_playblast(context):
             dynamic_entries = _build_burnin_strips(strips, qb, width, height, length, loaded_font, base_ctx, frame_start)
 
         if dynamic_entries:
+            temp_scene.sequence_editor.use_cache_raw = False
+            temp_scene.sequence_editor.use_cache_final = False
             base_ctx_tmpl = config.build_token_context(scene, qb, primary_cam, frame_start, frame_end, frame_start)
             fps_val = scene.render.fps / (scene.render.fps_base or 1.0)
 
@@ -692,6 +708,13 @@ def execute_playblast(context):
                 ctx = dict(base_ctx_tmpl)
                 ctx["frame"] = f"{actual_frame:04d}"
                 ctx["timecode"] = config.format_timecode(actual_frame, fps_val)
+                if qb.use_active_camera:
+                    active_cam = _camera_at_frame(scene, actual_frame, primary_cam)
+                    ctx["camera"] = active_cam.name if active_cam else "None"
+                    if active_cam and active_cam.type == "CAMERA" and active_cam.data:
+                        ctx["focal_length"] = f"{active_cam.data.lens:.0f}mm"
+                    else:
+                        ctx["focal_length"] = ""
                 se_local = eval_scene.sequence_editor
                 if se_local is None:
                     return
@@ -700,9 +723,11 @@ def execute_playblast(context):
                     st = st_map.get(st_name)
                     if st is not None:
                         st.text = config.resolve_tokens(tmpl, ctx)
+                        if hasattr(st, "invalidate_cache"):
+                            st.invalidate_cache("COMPOSITE")
 
             handler_ref = _update_burnin_tokens
-            bpy.app.handlers.frame_change_pre.append(handler_ref)
+            bpy.app.handlers.render_pre.append(handler_ref)
 
         # Watermark
         _build_watermark_strip(strips, qb, width, height, length, loaded_font)
@@ -736,8 +761,8 @@ def execute_playblast(context):
         prefs.last_playblast_path = out_path
         return out_path
     finally:
-        if handler_ref is not None and handler_ref in bpy.app.handlers.frame_change_pre:
-            bpy.app.handlers.frame_change_pre.remove(handler_ref)
+        if handler_ref is not None and handler_ref in bpy.app.handlers.render_pre:
+            bpy.app.handlers.render_pre.remove(handler_ref)
         if context.window and orig_scene and orig_scene.name in bpy.data.scenes:
             context.window.scene = orig_scene
         if temp_scene and temp_scene.name in bpy.data.scenes:
